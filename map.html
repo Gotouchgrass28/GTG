@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Top Force map</title>
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap">
+<style>
+/* header, search, filters, map, selection */
+:root{--bg:#eef1f5;--panel:#fff;--fg:#14202e;--dim:#5b6877;--line:#cfd6df;--gold:#8a6410;--map:#dde3ea;--seen:#f8fafc;
+--gtg:#b07d0a;--sss:#c0392b;--ww3:#7b4fc4;--other:#1f7a8c;--none:#8793a1;--post:#14202e;--head:'Cinzel',Georgia,serif;--body:'Inter',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1620;--panel:#162231;--fg:#e9e4d6;--dim:#93a0b0;--line:#2b3a4c;--gold:#e3b95b;--map:#0a1119;--seen:#152130;
+--gtg:#f0c14b;--sss:#ff7b6b;--ww3:#b794f4;--other:#4fc1d6;--none:#7d8a99;--post:#e9e4d6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1620;--panel:#162231;--fg:#e9e4d6;--dim:#93a0b0;--line:#2b3a4c;--gold:#e3b95b;--map:#0a1119;--seen:#152130;
+--gtg:#f0c14b;--sss:#ff7b6b;--ww3:#b794f4;--other:#4fc1d6;--none:#7d8a99;--post:#e9e4d6;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 var(--body)}
+main{max-width:900px;margin:0 auto;padding-block:12px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px}
+h1{font:700 22px var(--head);color:var(--gold);margin:0}
+.sub{color:var(--dim);margin:0;font-size:12.5px}
+select,input,button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px}
+input{width:100%;box-sizing:border-box;padding:10px 12px;font-size:16px}
+button{padding:6px 10px;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.chips button[aria-pressed="false"]{color:var(--dim)}
+i.d{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+#res{display:flex;flex-direction:column;max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+#res button{border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;display:flex;justify-content:space-between;gap:10px;padding:9px 12px;flex:none}
+#res span:last-child{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+#res span:first-child{min-width:0;overflow-wrap:anywhere}
+.mapbox{position:relative}
+canvas{display:block;width:100%;height:64vh;min-height:360px;border:1px solid var(--line);border-radius:10px;touch-action:none;background:var(--map)}
+.tools{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.tools button{width:38px;height:38px;padding:0;font-size:18px}
+#info{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#info b{font-size:16px}
+h2{font:700 15px var(--head);color:var(--gold);margin:4px 0 0}
+#allies{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+#allies button{display:flex;align-items:center;min-width:0;text-align:left}
+#allies button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#allies button small{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;margin-left:4px}
+#allies button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+#allies i.d{flex:none}
+.f{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--dim);min-width:0}
+.f select{min-width:0;width:100%;padding:8px;font-size:16px}
+.f h3{grid-column:1/-1;margin:2px 0 0;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.f h3 button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.f h3 button[aria-pressed="false"]{color:var(--dim);text-decoration:line-through}
+.f .wide{grid-column:1/-1}
+#count{font-weight:600}
+a{color:var(--gold)}
+#diff{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#diff .t{overflow:auto;max-height:320px}
+#diff table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+#diff td,#diff th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;white-space:nowrap}
+#diff tbody tr{cursor:pointer}
+#gate{max-width:340px;margin:0 auto;padding:40px 16px;display:flex;flex-direction:column;gap:10px}
+</style>
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<form id="gate"><h1>Top Force map</h1><p class="sub">Members only. Enter the alliance password.</p>
+<input id="pw" type="password" autocomplete="current-password" aria-label="Alliance password" required><button>Unlock</button><p class="sub" id="gmsg" role="alert"></p><a href="index.html">← Back to the site</a></form>
+<main hidden>
+<a href="index.html">← GTG site</a>
+<header><h1>Top Force map</h1><p class="sub" id="sum"></p></header>
+<div class="f">
+<label class="wide">Scan<select id="scan"></select></label>
+<label class="wide">Compare with an earlier or later scan<select id="vs"></select></label>
+<button id="csv" class="wide">Export CSV</button>
+</div>
+<div id="diff" hidden></div>
+<input id="q" type="search" placeholder="Search by name" autocomplete="off" aria-label="Search by name">
+<div class="f">
+<label class="wide">Alliance<select id="fa"></select></label>
+<h3>Bases <button id="tb" aria-pressed="true">Show</button></h3>
+<label>Level from<select id="f1"></select></label><label>Level to<select id="f2"></select></label>
+<h3>Outposts <button id="tp" aria-pressed="true">Show</button></h3>
+<label>Type<select id="ft"></select></label><label>Level<select id="fl"></select></label>
+<label class="wide">Owner<select id="fo"></select></label>
+<p class="sub wide" id="own"></p>
+<button id="reset" class="wide">Clear filters</button>
+</div>
+<p class="sub" id="count"></p>
+<div id="res" hidden></div>
+<div class="mapbox"><canvas id="c" aria-label="Map with bases and outposts"></canvas>
+<div class="tools"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="all" aria-label="Show selection">⤢</button></div></div>
+<div id="info">Tap a point on the map, or pick a filter.</div>
+<h2 id="ah"></h2>
+<p class="sub">Alphabetical, showing alliances with 5 or more bases. Tap one to show only that alliance.</p>
+<div id="allies"></div>
+<button id="more"></button>
+<p class="sub" id="updated"></p>
+<p class="sub">Positions can be a few cells off and names can be misread. “No tag” means no alliance, or the tag was not read.</p>
+</main>
+<script>
+function start(BASES,POSTS){
+const B=BASES,P=POSTS;   // B: [naam,tag,level,x,y]  P: [level,x,y,soort]
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
+for(const b of B)if(b[2]>30)b[2]=0; // above the game maximum: misread
+const tkey=t=>t.toUpperCase().replace(/(?<=[A-Z])0|0(?=[A-Z])/g,'O'),variants={};
+for(const b of B)if(b[1]){const v=variants[tkey(b[1])]??={};v[b[1]]=(v[b[1]]||0)+1}
+const name={};for(const k in variants)name[k]=Object.entries(variants[k]).sort((a,b)=>b[1]-a[1])[0][0];
+for(const b of B)if(b[1])b[1]=name[tkey(b[1])];
+const count={};for(const b of B)if(b[1])count[b[1]]=(count[b[1]]||0)+1;
+const A=Object.keys(count).sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'}));
+const fixed={GTG:45,SSS:4,WW3:268},hues=[205,130,320,175,25,235,290,90,350,155,215,60];let n=0;
+const hue=Object.fromEntries([...A].sort((a,b)=>count[b]-count[a]).map(t=>[t,t in fixed?fixed[t]:n<hues.length?hues[n++]:(n++*137.5)%360]));
+const dark=()=>{const f=document.documentElement.dataset.theme;return f?f==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+const tint=t=>`hsl(${hue[t]} ${dark()?'75% 66%':'75% 38%'})`;
+const none='-';
+const seen=[...new Set([...B.map(b=>(b[3]/25|0)+','+(b[4]/25|0)),...P.map(p=>(p[1]/25|0)+','+(p[2]/25|0))])].map(s=>s.split(',').map(Number));
+let W=0,H=0,cx=100,cy=300,s=2,sel=null,hits=[],VP=P;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const px=x=>W/2+(x-cx)*s, py=y=>H/2-(y-cy)*s;
+const F={a:'',q:'',min:0,max:99,type:'',lvl:'',own:'',bases:true,posts:true};
+const owned=P.some(p=>p[4]);
+const owner=()=>F.own||(owned?F.a:'');
+function shown(b){return F.bases&&(!F.a||(F.a===none?!b[1]:b[1]===F.a))&&b[2]>=F.min&&b[2]<=F.max&&(!F.q||b[0].toLowerCase().includes(F.q))}
+function postOk(p){const o=owner();return F.posts&&(!F.type||p[3]===F.type)&&(F.lvl===''||p[0]===+F.lvl)&&(!o||(o===none?!p[4]:p[4]===o))}
+function draw(){
+ const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
+ const lo=Math.min(W,H)/1040,m=14;s=Math.max(lo,Math.min(40,s));
+ const keep=(c,view)=>{const half=view/2/s,a=half-m/s,b=1000-half+m/s;return a>b?500:Math.max(a,Math.min(b,c))};cx=keep(cx,W);cy=keep(cy,H);
+ g.clearRect(0,0,W,H);
+ g.fillStyle=css('--seen');for(const [i,j] of seen)g.fillRect(px(i*25),py((j+1)*25),25*s+.6,25*s+.6);
+ const step=s>12?10:s>4?25:s>1.2?100:250;g.strokeStyle=css('--line');g.lineWidth=1;g.fillStyle=css('--dim');g.font='11px Inter,system-ui,sans-serif';
+ for(let v=0;v<=1000;v+=step){const x=px(v),y=py(v);
+  g.beginPath();g.moveTo(x,py(1000));g.lineTo(x,py(0));g.moveTo(px(0),y);g.lineTo(px(1000),y);g.stroke();
+  if(x>24&&x<W-60)g.fillText('X '+v,x+3,H-6);if(y>14&&y<H-22)g.fillText('Y '+v,4,y-3)}
+ const r=Math.max(2,Math.min(7,s*1.1));
+ g.strokeStyle=css('--dim');g.lineWidth=1.5;g.strokeRect(px(0),py(1000),1000*s,1000*s);
+ const col={none:css('--none')},taken=[];hits=[];
+ const tc=Object.fromEntries(A.map(t=>[t,tint(t)]));
+ const vis=B.filter(shown).sort((a,b)=>(a[1]==='GTG')-(b[1]==='GTG'));
+ for(const b of vis){const x=px(b[3]),y=py(b[4]);if(x<-20||y<-20||x>W+20||y>H+20)continue;
+  g.fillStyle=b[1]?tc[b[1]]:col.none;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+ const a=Math.max(6,Math.min(15,s*7));
+ {g.textAlign='center';g.textBaseline='middle';for(const p of VP){const x=px(p[1]),y=py(p[2]);if(x<-30||y<-30||x>W+30||y>H+30)continue;
+   g.fillStyle=css('--post');g.strokeStyle=css('--map');g.lineWidth=2;g.beginPath();g.roundRect(x-a,y-a,2*a,2*a,4);g.fill();g.stroke();
+   g.fillStyle=css('--map');g.font=`700 ${Math.round(a*1.25)}px Inter,system-ui,sans-serif`;g.fillText(p[0]||'?',x,y+1);
+   if(s>5){g.fillStyle=css('--fg');g.font='600 11px Inter,system-ui,sans-serif';g.fillText((p[0]?'Lv '+p[0]+' · ':'')+p[3].replace(' Outpost',''),x,y+a+9);taken.push([x-55,y-a,x+55,y+a+16])}}
+  g.textAlign='left';g.textBaseline='alphabetic';g.font='11px Inter,system-ui,sans-serif'}
+ if(s>8){g.textAlign='center';g.fillStyle=css('--fg');g.font='11px Inter,system-ui,sans-serif';const max=s>22?30:s>13?14:11;
+  for(const b of [...vis].reverse()){const x=px(b[3]),y=py(b[4]);if(x<0||y<0||x>W||y>H)continue;
+   const def=s<=22&&b[0].match(/^(?:Commander|Comandante|Commandant|Kommandant)(\d{5,})$/i),
+     t=def?'C…'+def[1].slice(-5):b[0].length>max?b[0].slice(0,max-1)+'…':b[0],w=g.measureText(t).width;
+   for(const ty of [y+r+11,y-r-4,y+r+23]){const box=[x-w/2,ty-10,x+w/2,ty+2];
+    if(taken.some(o=>box[0]<o[2]&&box[2]>o[0]&&box[1]<o[3]&&box[3]>o[1]))continue;taken.push(box);g.fillText(t,x,ty);break}}
+  g.textAlign='left'}
+ if(sel){const x=px(sel.x),y=py(sel.y);g.strokeStyle=css('--gold');g.lineWidth=2.5;g.beginPath();g.arc(x,y,r+8,0,7);g.stroke();
+  g.beginPath();g.moveTo(x-r-16,y);g.lineTo(x-r-8,y);g.moveTo(x+r+8,y);g.lineTo(x+r+16,y);g.moveTo(x,y-r-16);g.lineTo(x,y-r-8);g.moveTo(x,y+r+8);g.lineTo(x,y+r+16);g.stroke()}
+ for(const mv of window.MOVES||[]){g.strokeStyle=css('--gold');g.lineWidth=1.5;g.beginPath();g.moveTo(px(mv[0]),py(mv[1]));g.lineTo(px(mv[2]),py(mv[3]));g.stroke();g.fillStyle=css('--gold');g.beginPath();g.arc(px(mv[2]),py(mv[3]),3.5,0,7);g.fill()}
+}
+function info(o){$('info').replaceChildren();const b=document.createElement('b');b.textContent=o.title;const d=document.createElement('div');d.textContent=o.line;$('info').append(b,d)}
+const base=b=>({x:b[3],y:b[4],title:(b[1]?'['+b[1]+'] ':'')+b[0],line:`Level ${b[2]||'?'} · X ${b[3]}, Y ${b[4]}`});
+const post=p=>({x:p[1],y:p[2],title:p[3],line:(p[0]?`Level ${p[0]} · `:'Level not read · ')+`X ${p[1]}, Y ${p[2]} · ${p[4]?'owned by ['+p[4]+']':'owner unknown'}`});
+function zoom(f,x=W/2,y=H/2){const wx=cx+(x-W/2)/s,wy=cy-(y-H/2)/s;s=Math.max(Math.min(W,H)/1040,Math.min(40,s*f));cx=wx-(x-W/2)/s;cy=wy+(y-H/2)/s;draw()}
+function fit(){const pts=[...B.filter(shown).map(b=>[b[3],b[4]]),...VP.map(p=>[p[1],p[2]])];W=cv.clientWidth;H=cv.clientHeight;
+ if(!pts.length){cx=cy=500;s=Math.min(W,H)/1040;return draw()}
+ let a=1000,b=0,c=1000,d=0;for(const [x,y] of pts){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}
+ cx=(a+b)/2;cy=(c+d)/2;s=Math.max(Math.min(W,H)/1040,Math.min(12,W/(b-a+30),H/(d-c+30)));draw()}
+$('in').onclick=()=>zoom(1.6);$('out').onclick=()=>zoom(1/1.6);$('all').onclick=fit;
+const pts=new Map();let moved=0;
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);if(!pts.size)moved=0;else moved=99;pts.set(e.pointerId,pos(e))};
+cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const n=pos(e);
+ if(pts.size===1){cx-=(n.x-o.x)/s;cy+=(n.y-o.y)/s;moved+=Math.abs(n.x-o.x)+Math.abs(n.y-o.y);pts.set(e.pointerId,n);draw()}
+ else{const other=[...pts].find(p=>p[0]!==e.pointerId)[1],d0=Math.hypot(o.x-other.x,o.y-other.y),d1=Math.hypot(n.x-other.x,n.y-other.y);
+  cx-=(n.x-o.x)/2/s;cy+=(n.y-o.y)/2/s;pts.set(e.pointerId,n);if(d0>10)zoom(d1/d0,(n.x+other.x)/2,(n.y+other.y)/2)}};
+cv.onpointerup=e=>{const p=pos(e);pts.delete(e.pointerId);if(pts.size||moved>8)return;
+ let best=null,bd=22;for(const b of B)if(shown(b)){const d=Math.hypot(px(b[3])-p.x,py(b[4])-p.y);if(d<bd){bd=d;best=base(b)}}
+ for(const q of VP){const d=Math.hypot(px(q[1])-p.x,py(q[2])-p.y)-6;if(d<bd){bd=d;best=post(q)}}
+ if(best){sel=best;info(best);draw()}};
+cv.onpointercancel=e=>pts.delete(e.pointerId);
+cv.onwheel=e=>{e.preventDefault();const p=pos(e);const d=Math.max(-100,Math.min(100,e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?100:1)));zoom(Math.exp(-d*.001),p.x,p.y)};
+function row(left,right,go){const el=document.createElement('button'),l=document.createElement('span'),r=document.createElement('span');
+ l.textContent=left;r.textContent=right;el.append(l,r);el.onclick=go;$('res').append(el)}
+function show(o){sel=o;info(o);cx=o.x;cy=o.y;s=Math.max(s,11);$('q').blur();draw();cv.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function apply(move){
+ VP=P.filter(postOk);const vb=B.filter(shown);sel=null;
+ $('count').textContent=`Showing ${vb.length} ${vb.length===1?'base':'bases'} and ${VP.length} ${VP.length===1?'outpost':'outposts'}`;
+ $('own').textContent=owned?'':'Outpost owners have not been scanned yet, so picking an alliance only filters bases.';
+ const lb=F.a||F.q||F.min>0||F.max<99, lp=F.type||F.lvl!==''||F.own, box=$('res');
+ box.replaceChildren();box.scrollTop=0;box.hidden=!(lb||lp);
+ if(!box.hidden){let n=0,total=0;
+  if(lp){total+=VP.length;for(const p of [...VP].sort((a,b)=>b[0]-a[0]||a[1]-b[1])){if(n++>=150)break;row((p[4]?'['+p[4]+'] ':'')+p[3],`Lv ${p[0]||'?'} · ${p[1]}, ${p[2]}`,()=>show(post(p)))}}
+  if(lb){total+=vb.length;for(const b of [...vb].sort((a,b)=>a[0].localeCompare(b[0]))){if(n++>=150)break;row((b[1]?'['+b[1]+'] ':'')+b[0],`Lv ${b[2]||'?'} · ${b[3]}, ${b[4]}`,()=>show(base(b)))}}
+  if(!total||total>150){const e=document.createElement('button');e.disabled=true;e.textContent=total?`${total-150} more results, narrow your filter`:'Nothing found';box.append(e)}}
+ for(const el of $('allies').children)el.setAttribute('aria-pressed',el.dataset.t===F.a);
+ move?fit():draw()}
+const opt=(sl,v,t)=>sl.add(new Option(t,v));
+opt($('fa'),'','All alliances');opt($('fa'),none,'No tag');for(const t of A)opt($('fa'),t,`${t} (${count[t]})`);
+const maxLv=30;
+for(let v=1;v<=maxLv;v++){opt($('f1'),v,v);opt($('f2'),v,v)}
+opt($('ft'),'','All types');for(const t of [...new Set(P.map(p=>p[3]))].sort())opt($('ft'),t,t.replace(' Outpost',''));
+opt($('fl'),'','All levels');for(const l of [...new Set(P.map(p=>p[0]))].sort((a,b)=>a-b))opt($('fl'),l,l||'Not read');
+opt($('fo'),'','Follow alliance / all');opt($('fo'),none,'Unknown');for(const t of [...new Set(P.map(p=>p[4]).filter(Boolean))].sort())opt($('fo'),t,t);
+function reset(){Object.assign(F,{a:'',q:'',min:0,max:99,type:'',lvl:'',own:'',bases:true,posts:true});
+ $('q').value='';$('fa').value=$('ft').value=$('fl').value=$('fo').value='';$('f1').value=1;$('f2').value=maxLv;
+ $('tb').setAttribute('aria-pressed',true);$('tp').setAttribute('aria-pressed',true)}
+$('fa').onchange=()=>{F.a=$('fa').value;F.bases=true;$('tb').setAttribute('aria-pressed',true);apply(true)};
+const lv=()=>{const a=+$('f1').value,b=+$('f2').value;F.min=a>1||b<maxLv?Math.min(a,b):0;F.max=a>1||b<maxLv?Math.max(a,b):99;apply()};
+$('f1').onchange=$('f2').onchange=lv;
+$('ft').onchange=()=>{F.type=$('ft').value;apply()};$('fl').onchange=()=>{F.lvl=$('fl').value;apply()};$('fo').onchange=()=>{F.own=$('fo').value;apply()};
+for(const [id,k] of [['tb','bases'],['tp','posts']])$(id).onclick=()=>{F[k]=!F[k];$(id).setAttribute('aria-pressed',F[k]);apply()};
+$('q').oninput=()=>{F.q=$('q').value.trim().toLowerCase();apply()};
+$('reset').onclick=()=>{reset();apply(true)};
+let all=false;const big=A.filter(t=>count[t]>=5);
+function allies(){const box=$('allies');box.replaceChildren();
+ for(const t of all?A:big){const el=document.createElement('button'),d=document.createElement('i'),l=document.createElement('span'),c=document.createElement('small');
+  el.dataset.t=t;d.className='d';d.style.background=tint(t);l.textContent=t;c.textContent=count[t];el.append(d,l,c);el.setAttribute('aria-pressed',t===F.a);
+  el.onclick=()=>{F.a=F.a===t?'':t;$('fa').value=F.a;F.bases=true;$('tb').setAttribute('aria-pressed',true);apply(true);if(F.a)$('q').scrollIntoView({block:'start',behavior:'smooth'})};box.append(el)}
+ $('more').textContent=all?'Show less':`Show all ${A.length} alliances`;$('more').hidden=A.length<=big.length}
+$('ah').textContent=`Alliances (${A.length})`;$('more').onclick=()=>{all=!all;allies()};
+$('sum').textContent=`${B.length} bases and ${P.length} outposts · ${B.filter(b=>b[1]==='GTG').length} from GTG`;
+reset();allies();
+const retheme=()=>{allies();draw()};
+addEventListener('resize',draw);
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',retheme);
+new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+window.FOCUS=(x,y)=>{cx=x;cy=y;s=Math.max(s,8);draw();cv.scrollIntoView({block:'nearest',behavior:'smooth'})};
+apply(true);
+}
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unlock(password,file){
+ const res=await fetch(file,{cache:'no-store'});if(!res.ok)throw new Error('nodata');const d=await res.json();
+ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes(d.zout),iterations:600000},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(d.iv)},key,bytes(d.data))));
+}
+const pick=new URLSearchParams(location.hash.slice(1));
+const fileOf=id=>/^\d{4}-\d\d-\d\dT\d{4}$/.test(id)?'history/'+id+'.enc.json':'data.enc.json';
+const nice=id=>id?`${id.slice(8,10)}-${id.slice(5,7)}-${id.slice(0,4)} ${id.slice(11,13)}:${id.slice(13)}`:'Latest (all scans combined)';
+const rows=(v,k)=>(v[k]||[]).slice(1);
+function saveCsv(name,table){
+ const cell=v=>{v=String(v??'');if(/^[=+\-@\t]/.test(v)&&isNaN(v))v="'"+v;return /[";,\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+table.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));
+ a.download=name;document.body.append(a);a.click();a.remove();
+}
+// Verschil tussen twee scans, altijd van oud naar nieuw. 'Gone' alleen als de nieuwe scan daar wel geweest is.
+function compare(oldScan,newScan){
+ const A=new Map(rows(oldScan,'Bases').map(r=>[r[0],r])),B=new Map(rows(newScan,'Bases').map(r=>[r[0],r]));
+ const grid=m=>new Set([...m.values()].map(r=>(r[3]/20|0)+','+(r[4]/20|0))),ga=grid(A),gb=grid(B),seen=(g,r)=>g.has((r[3]/20|0)+','+(r[4]/20|0));
+ const out=[];
+ for(const [n,b] of B){const a=A.get(n);
+  if(!a){if(seen(ga,b))out.push(['New',n,b[1],'','',b[3],b[4],'',b[2]]);continue}
+  const d=Math.round(Math.hypot(b[3]-a[3],b[4]-a[4]));
+  if(d>5)out.push(['Moved',n,b[1],a[3],a[4],b[3],b[4],d,b[2]]);}
+ for(const [n,a] of A)if(!B.has(n)&&seen(gb,a))out.push(['Gone',n,a[1],a[3],a[4],'','','',a[2]]);
+ return out.sort((p,q)=>String(p[2]).localeCompare(String(q[2]))||String(p[1]).localeCompare(String(q[1])));
+}
+const HEAD=['Change','Player','Alliance','Old X','Old Y','New X','New Y','Distance','Level'];
+function showDiff(diff,from,to){
+ const box=document.getElementById('diff');box.hidden=false;
+ box.innerHTML='<b></b><div class="f"><label>Change<select id="dk"><option value="">All</option><option>Moved</option><option>New</option><option>Gone</option></select></label><label>Alliance<select id="da"><option value="">All</option></select></label></div><p class="sub" id="dn"></p><div class="t"><table><thead></thead><tbody></tbody></table></div><button id="dc">Export differences (CSV)</button>';
+ box.querySelector('b').textContent=`Changes from ${nice(from)} to ${nice(to)}`;
+ const da=box.querySelector('#da');for(const a of [...new Set(diff.map(r=>r[2]).filter(Boolean))].sort((a,b)=>a.localeCompare(b)))da.add(new Option(a,a));
+ let now=[];
+ const draw=()=>{const k=box.querySelector('#dk').value,a=da.value;now=diff.filter(r=>(!k||r[0]===k)&&(!a||r[2]===a));
+  box.querySelector('#dn').textContent=['Moved','New','Gone'].map(x=>`${now.filter(r=>r[0]===x).length} ${x.toLowerCase()}`).join(' · ')+(now.length>300?' · first 300 shown, the export has all':'');
+  box.querySelector('thead').innerHTML='<tr><th>Change</th><th>Player</th><th>From</th><th>To</th><th>Cells</th></tr>';
+  const tb=box.querySelector('tbody');tb.replaceChildren();
+  for(const r of now.slice(0,300)){const tr=document.createElement('tr');for(const v of [r[0],(r[2]?'['+r[2]+'] ':'')+r[1],r[3]===''?'–':r[3]+', '+r[4],r[5]===''?'–':r[5]+', '+r[6],r[7]||'–']){const td=document.createElement('td');td.textContent=v;tr.append(td)}
+   tr.onclick=()=>{window.FOCUS(r[5]===''?r[3]:r[5],r[5]===''?r[4]:r[6])};tb.append(tr)}
+  window.MOVES=(k||a?now:diff).filter(r=>r[0]==='Moved').map(r=>[r[3],r[4],r[5],r[6]]);dispatchEvent(new Event('resize'));};
+ box.querySelector('#dk').onchange=da.onchange=draw;
+ box.querySelector('#dc').onclick=()=>saveCsv(`changes_${from||'latest'}_${to||'latest'}.csv`,[HEAD,...now]);
+ draw();
+}
+async function open_(password){
+ const msg=document.getElementById('gmsg');msg.textContent='Checking…';
+ try{const id=pick.get('scan')||'',vs=pick.get('vs')||'';
+  const v=await unlock(password,fileOf(id));
+  try{sessionStorage.setItem('gtg-pw',password)}catch(e){}
+  const B=(v.Bases||[]).slice(1).map(r=>[String(r[0]),String(r[1]),+r[2]||0,+r[3],+r[4]]);
+  const P=(v.Outposts||[]).slice(1).map(r=>[+r[0]||0,+r[1],+r[2],String(r[3]),String(r[5]||'')]);
+  document.getElementById('gate').hidden=true;document.querySelector('main').hidden=false;
+  document.getElementById('updated').textContent='Last upload: '+(v.updated||'unknown')+'.';
+  start(B,P);
+  let index=[];try{const r=await fetch('history.json',{cache:'no-store'});if(r.ok)index=await r.json()}catch(e){}
+  const sc=document.getElementById('scan'),cmp=document.getElementById('vs');
+  sc.add(new Option(nice(''),''));cmp.add(new Option('No comparison',''));
+  for(const s of index){const label=`${nice(s.id)} · ${s.bases} bases`;sc.add(new Option(label,s.id));if(s.id!==id)cmp.add(new Option(label,s.id))}
+  sc.value=id;cmp.value=vs;
+  const go=()=>{location.hash=new URLSearchParams({scan:sc.value,vs:cmp.value===sc.value?'':cmp.value});location.reload()};
+  sc.onchange=cmp.onchange=go;
+  document.getElementById('csv').onclick=()=>saveCsv(`map_${id||'latest'}.csv`,[['Type','Player or outpost','Alliance or owner','Level','X','Y','Seen'],
+   ...rows(v,'Bases').map(r=>['Base',r[0],r[1],r[2],r[3],r[4],r[5]]),...rows(v,'Outposts').map(r=>['Outpost',r[3],r[5]||'',r[0],r[1],r[2],r[4]])]);
+  if(vs){const w=await unlock(password,fileOf(vs));
+   // oudste eerst; 'Latest' (zonder datum) is altijd de nieuwste
+   const older=(vs||'9')<(id||'9')?[vs,w,id,v]:[id,v,vs,w];
+   showDiff(compare(older[1],older[3]),older[0],older[2]);}
+ }catch(e){msg.textContent=e.message==='nodata'?'No member data has been published yet.':'Could not unlock. Check your password.'}
+}
+document.getElementById('gate').addEventListener('submit',e=>{e.preventDefault();open_(document.getElementById('pw').value)});
+let saved='';try{saved=sessionStorage.getItem('gtg-pw')||''}catch(e){}
+if(saved)open_(saved);
+</script>
