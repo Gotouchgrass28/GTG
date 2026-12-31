@@ -58,11 +58,15 @@ const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const COLS=[...DAYS,'week'];
 const colName=(c,short)=>c==='roster'?'Power':c==='week'?(short?'Week':'Week total'):short?c.slice(0,3):c;
 function distance(a,b){let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(c[j-1]+1,p[j]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c;}return p[b.length];}
+// Een speler staat maar één keer in een lijst: dezelfde naam met een weggevallen cijfer is een leesfout.
+const nameKey=s=>s.toLowerCase().replace(/[\s°]/g,'').replace(/[0q]/g,'o').replace(/ε/g,'e').replace(/ll/g,'u');
+const lostDigit=(a,b)=>{if(b.length>=a.length)return false;let j=0;for(const c of a)if(c===b[j])j++;return j===b.length;};
+const tidyRows=rows=>rows.filter(e=>!rows.some(f=>f!==e&&nameKey(f[0])===nameKey(e[0])&&(lostDigit(String(f[1]),String(e[1]))||(f[0]===e[0]&&f[1]>e[1]))));
 // Eén speler per regel, ook als de naam op een dag net anders is gelezen. Namen die samen in één lijst staan blijven apart.
 function duelPlayers(lists){
   const groups=[],byKey=new Map();
   const found=[];
-  for(const col of ['roster',...COLS])for(const [name,points] of (lists[col]?.rows||[]))found.push({col,name,points,key:name.toLowerCase().replace(/[\s°]/g,'').replace(/[0q]/g,'o').replace(/ε/g,'e').replace(/ll/g,'u')});
+  for(const col of ['roster',...COLS])for(const [name,points] of tidyRows(lists[col]?.rows||[]))found.push({col,name,points,key:name.toLowerCase().replace(/[\s°]/g,'').replace(/[0q]/g,'o').replace(/ε/g,'e').replace(/ll/g,'u')});
   const counts={};for(const f of found)counts[f.key]=(counts[f.key]||0)+1;
   for(const f of [...found].sort((a,b)=>counts[b.key]-counts[a.key])){
     let g=byKey.get(f.key);
