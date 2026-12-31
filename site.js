@@ -53,14 +53,65 @@ function members(show){
     try{vault=await unlock($('pw').value);try{sessionStorage.setItem('gtg-pw',$('pw').value)}catch(e){}if(location.hash===here)show();}
     catch(err){const el=$('login-error');if(el)el.textContent=err.message==='nodata'?'No member data has been published yet.':'Could not unlock. Check your password.';}});
 }
-const row=(cells,t)=>'<tr>'+cells.map(v=>'<'+t+'>'+safe(v)+'</'+t+'>').join('')+'</tr>';
+// ---------- Alliance Duel ----------
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const COLS=[...DAYS,'week'];
+const colName=(c,short)=>c==='roster'?'Power':c==='week'?(short?'Week':'Week total'):short?c.slice(0,3):c;
+function distance(a,b){let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(c[j-1]+1,p[j]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c;}return p[b.length];}
+// Eén speler per regel, ook als de naam op een dag net anders is gelezen. Namen die samen in één lijst staan blijven apart.
+function duelPlayers(lists){
+  const groups=[],byKey=new Map();
+  const found=[];
+  for(const col of ['roster',...COLS])for(const [name,points] of (lists[col]?.rows||[]))found.push({col,name,points,key:name.toLowerCase().replace(/[\s°]/g,'').replace(/[0q]/g,'o').replace(/ε/g,'e').replace(/ll/g,'u')});
+  const counts={};for(const f of found)counts[f.key]=(counts[f.key]||0)+1;
+  for(const f of [...found].sort((a,b)=>counts[b.key]-counts[a.key])){
+    let g=byKey.get(f.key);
+    if(!g||g.score[f.col]!==undefined)g=groups.find(x=>x.score[f.col]===undefined&&f.key.length>=6&&x.keys.some(k=>distance(k,f.key)<=Math.max(1,Math.floor(f.key.length/5))));
+    if(!g){g={score:{},names:{},keys:[]};groups.push(g);}
+    if(!g.keys.includes(f.key)){g.keys.push(f.key);if(!byKey.has(f.key))byKey.set(f.key,g);}
+    g.score[f.col]=f.points;g.names[f.name]=(g.names[f.name]||0)+1;
+  }
+  return groups.map(g=>({name:Object.keys(g.names).sort((a,b)=>g.names[b]-g.names[a])[0],score:g.score}));
+}
+const csvCell=v=>/[",\n]|^[=+\-@]/.test(v)?'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"':v;
 function showDuel(){
-  const all=vault['Alliance duel'];
-  if(!all){$('content').innerHTML='<h2>Alliance Duel</h2><p>No scores have been added yet.</p>';return;}
-  const [head,...rows]=all;
-  $('content').innerHTML='<h2>Alliance Duel</h2><label class="field">Search<input id="duel-search" autocomplete="off"></label><div class="table-wrap"><table id="duel-table"></table></div>';
-  const draw=()=>{const q=$('duel-search').value.toLowerCase();$('duel-table').innerHTML='<thead>'+row(head,'th')+'</thead><tbody>'+rows.filter(r=>r.join(' ').toLowerCase().includes(q)).map(r=>row(r,'td')).join('')+'</tbody>';};
-  $('duel-search').addEventListener('input',draw);draw();
+  const all=vault.Duel||{},weeks=Object.keys(all).sort().reverse();
+  if(!weeks.length){$('content').innerHTML='<h2>Alliance Duel</h2><p>No scores have been added yet.</p>';return;}
+  const date=w=>new Date(w+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  $('content').innerHTML=`<h2>Alliance Duel</h2><div class="filter-grid"><label class="field">Week<select id="duel-week">${weeks.map(w=>`<option value="${safe(w)}">Week of ${safe(date(w))}</option>`).join('')}</select></label><label class="field">Search<input id="duel-search" autocomplete="off"></label></div>
+  <div class="guide-filter duel-sort" role="group" aria-label="Sort by"></div><div class="table-top"><p id="duel-count" aria-live="polite"></p><button class="gold" id="duel-csv" type="button">Download CSV</button></div><div class="table-wrap"><table id="duel-table"></table></div><p id="duel-note"></p>`;
+  let sort='week',players=[],lists={};
+  // Wie in de spelerslijst staat maar niet in een gelezen dag, heeft 0 punten ('0?' als die lijst niet compleet gelezen is).
+  const value=(p,c)=>p.score[c]!==undefined?p.score[c]:c!=='roster'&&lists[c]&&p.score.roster!==undefined?0:undefined;
+  const text=(p,c)=>{const v=value(p,c);return v===undefined?'–':p.score[c]===undefined&&lists[c].missing?'0?':fmt.format(v);};
+  const columns=()=>lists.roster?['roster',...COLS]:COLS;
+  function load(){
+    lists=all[$('duel-week').value];players=duelPlayers(lists);
+    if(!lists[sort])sort=[...COLS].reverse().find(c=>lists[c])||'roster';
+    $('content').querySelector('.duel-sort').innerHTML=(lists.roster?[...COLS,'roster']:COLS).map(c=>`<button type="button" data-col="${c}" aria-pressed="${c===sort}"${lists[c]?'':' disabled'}>${colName(c,true)}</button>`).join('');
+    const missed=columns().filter(c=>lists[c]?.missing).map(c=>colName(c)+': '+lists[c].missing);
+    $('duel-note').textContent=missed.length?'Players that could not be read — '+missed.join(', ')+'.':'';
+    draw();
+  }
+  const sorted=()=>[...players].sort((a,b)=>(value(b,sort)??-1)-(value(a,sort)??-1)||a.name.localeCompare(b.name));
+  function draw(){
+    const q=$('duel-search').value.toLowerCase().trim();
+    const list=sorted().map((p,i)=>({...p,place:value(p,sort)===undefined?'':i+1}));
+    const shown=list.filter(p=>p.name.toLowerCase().includes(q));
+    $('duel-count').textContent=shown.length+' players · sorted by '+colName(sort).toLowerCase();
+    const cell=(p,c)=>`<td class="num${c===sort?' picked':''}">${text(p,c)}</td>`;
+    const gone=p=>lists.roster&&p.score.roster===undefined?' <small>(not in player list)</small>':'';
+    $('duel-table').innerHTML='<thead><tr><th>#</th><th>Player</th>'+columns().map(c=>`<th class="num${c===sort?' picked':''}">${colName(c,true)}</th>`).join('')+'</tr></thead><tbody>'+
+      (shown.length?shown.map(p=>`<tr><td>${p.place}</td><td class="who">${safe(p.name)}${gone(p)}</td>${columns().map(c=>cell(p,c)).join('')}</tr>`).join(''):'<tr><td colspan="10">No results</td></tr>')+'</tbody>';
+  }
+  $('duel-week').addEventListener('change',load);$('duel-search').addEventListener('input',draw);
+  $('content').querySelector('.duel-sort').addEventListener('click',e=>{const c=e.target.dataset.col;if(!c)return;sort=c;load();});
+  $('duel-csv').addEventListener('click',()=>{
+    const rows=[['Place','Player',...columns().map(c=>colName(c))],...sorted().map((p,i)=>[i+1,p.name,...columns().map(c=>value(p,c)??'')])];
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'}));
+    a.download='alliance-duel-'+$('duel-week').value+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  });
+  load();
 }
 
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});render();

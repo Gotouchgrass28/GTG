@@ -313,3 +313,8 @@ body:before{background:linear-gradient(180deg,#071526cc,#071526f2 60%,#071526),v
 #map{display:block;width:100%;height:auto;aspect-ratio:1;border:1px solid #a67a35;border-radius:8px;cursor:crosshair}
 .map-key{margin:8px 0}#map-table tr[data-i]{cursor:pointer}
 @media(max-width:780px){.tiles{grid-template-columns:minmax(0,1fr)}}
+
+/* Alliance Duel */
+.duel-sort{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.duel-sort button:disabled{opacity:.4;cursor:default}
+#duel-table{min-width:760px}#duel-table .picked{color:#ffdc91;font-weight:750}
+#duel-table .who{position:sticky;left:0;background:#0b1c30;white-space:nowrap}
